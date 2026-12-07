@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activity tracker</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="app.css?v=15">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Activity tracker</h1>
+    <span class="who" id="who"></span>
+  </header>
+  <main>
+    <p class="notice hidden" id="notice"></p>
+
+    <nav class="tabs hidden" id="tabs" aria-label="Views">
+      <button type="button" class="tab" id="tab-trips" aria-pressed="true">Activities</button>
+      <button type="button" class="tab" id="tab-calendar" aria-pressed="false">Calendar</button>
+      <button type="button" class="tab" id="tab-occasions" aria-pressed="false">Birthdays</button>
+    </nav>
+
+    <section id="lists" class="hidden">
+      <div class="card coming-up hidden" id="coming-up">
+        <h3>Birthdays and anniversaries in the next 30 days</h3>
+        <ul id="coming-up-list"></ul>
+      </div>
+      <div class="toolbar">
+        <h2>Activities</h2>
+        <div class="filters">
+          <label class="inline">Type
+            <select id="list-type"><option value="">All</option></select>
+          </label>
+          <button type="button" class="btn" id="add-trip">Add activity</button>
+        </div>
+      </div>
+      <p class="hint">Trips, appointments, meetings, family events and other plans. Each has dated
+        lines; the calendar shows them all.</p>
+      <h3>Upcoming</h3>
+      <p class="muted hidden" id="upcoming-empty">Nothing upcoming.</p>
+      <ul class="trip-list" id="upcoming"></ul>
+      <h3>Past</h3>
+      <p class="muted hidden" id="past-empty">Nothing in the past.</p>
+      <ul class="trip-list" id="past"></ul>
+    </section>
+
+    <section id="calendar" class="hidden">
+      <div class="toolbar">
+        <h2>Next 12 months</h2>
+        <div class="filters">
+          <label class="inline">Person
+            <select id="cal-person"><option value="">Everyone</option></select>
+          </label>
+          <label class="inline">Type
+            <select id="cal-type"><option value="">All</option></select>
+          </label>
+          <label class="inline">Booking
+            <select id="cal-booking">
+              <option value="">All</option>
+              <option value="booked">Booked</option>
+              <option value="to_book">Needs booking</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <p class="hint">Everything from today on, by month and date, including cancelled activities
+        and lines. Each line shows whether it is booked, needs booking or was cancelled, with its cost
+        and confirmation, to help check card charges and refunds.</p>
+      <div class="cal-actions">
+        <button type="button" class="btn-link" id="cal-expand">Expand all</button>
+        <button type="button" class="btn-link" id="cal-collapse">Collapse all</button>
+      </div>
+      <p class="muted hidden" id="cal-empty">Nothing in the next 12 months for this choice.</p>
+      <div id="cal-months"></div>
+    </section>
+
+    <section id="occasions" class="hidden">
+      <div class="toolbar">
+        <h2>Birthdays and anniversaries</h2>
+        <label class="inline">Show
+          <select id="occ-circle">
+            <option value="">All</option>
+            <option value="family">Family</option>
+            <option value="friend">Friends</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">Each is entered once and comes back every year, in the calendar and under
+        "Coming up" on the Activities tab. The year is optional; with it, the age is shown.</p>
+      <div class="panes">
+        <div class="card pane-add">
+          <h3>Add</h3>
+          <div class="ai-box">
+            <label>From a list
+              <textarea id="occ-ai-text" rows="4" maxlength="20000"
+                placeholder="Paste or type a list, for example: Anu (cousin) – March 14, 1985"></textarea>
+            </label>
+            <div class="item-actions">
+              <button type="button" class="btn-secondary" id="occ-ai-read">Read list with AI</button>
+            </div>
+            <p class="hint hidden" id="occ-ai-off">AI reading isn't set up on this server yet: it needs
+              ANTHROPIC_API_KEY in backend/.env (and in Railway when deployed).</p>
+            <p class="hint">Only names and dates found in your text are used. You check them before
+              anything is added. The text is sent to Anthropic's AI to read and is not stored.</p>
+            <div class="hidden" id="occ-review"></div>
+          </div>
+          <h4>Or one by hand</h4>
+          <div id="occ-new"></div>
+          <p class="error hidden" id="occ-new-error" role="alert"></p>
+          <div class="item-actions">
+            <button type="button" class="btn" id="occ-add">Add</button>
+          </div>
+        </div>
+        <div class="card pane-lines">
+          <h3 id="occ-title">All</h3>
+          <p class="hint">In order of the next date. Click one to change or delete it.</p>
+          <p class="muted hidden" id="occ-empty">None yet. Add them on the left.</p>
+          <ol class="itinerary edit-lines" id="occ-list"></ol>
+          <p class="error hidden" id="occ-error" role="alert"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="editor" class="hidden">
+      <form id="trip-form" novalidate>
+        <div class="card trip-bar">
+          <h2 id="editor-title">Add activity</h2>
+          <div class="grid">
+            <label>Title
+              <input name="title" maxlength="200" required>
+            </label>
+            <label>Type
+              <select name="type"></select>
+            </label>
+            <label>Status
+              <select name="status">
+                <option value="planned">Planned</option>
+                <option value="done">Done</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </label>
+            <label class="check">
+              <input type="checkbox" name="private"> Private (only me)
+            </label>
+            <details class="wide" id="notes-box">
+              <summary>Notes</summary>
+              <textarea name="notes" rows="3" maxlength="5000" aria-label="Notes"></textarea>
+            </details>
+          </div>
+        </div>
+
+        <div class="panes">
+          <div class="card pane-add">
+            <h3>Add</h3>
+            <div class="ai-box" id="ai-box">
+              <label>From text or a picture
+                <textarea id="ai-text" rows="3" maxlength="20000"
+                  placeholder="Paste a booking email, an itinerary or notes, or type the details. You can also paste a screenshot here."></textarea>
+              </label>
+              <div class="item-actions">
+                <button type="button" class="btn-secondary" id="ai-picture-button">Add picture</button>
+                <input type="file" id="ai-picture" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp">
+                <button type="button" class="btn-secondary" id="ai-read">Read text with AI</button>
+              </div>
+              <p class="hint hidden" id="ai-off">AI reading isn't set up on this server yet: it needs
+                ANTHROPIC_API_KEY in backend/.env (and in Railway when deployed).</p>
+              <div class="ai-result hidden" id="ai-result" role="status"></div>
+              <details class="hint">
+                <summary>How this works</summary>
+                A picture (ticket, screenshot, photo of a booking) is first turned into text in this
+                box, so you can check and correct it. "Read text with AI" then adds lines using only
+                details found in the text. Text and pictures are sent to Anthropic's AI to read and
+                are not stored. Lines already on this activity are skipped.
+              </details>
+            </div>
+
+            <h4>Or one line by hand</h4>
+            <div id="new-line"></div>
+            <p class="error hidden" id="new-line-error" role="alert"></p>
+            <div class="item-actions">
+              <button type="button" class="btn" id="add-line">Add line</button>
+              <button type="button" class="btn-link" id="clear-line">Clear</button>
+            </div>
+          </div>
+
+          <div class="card pane-lines">
+            <h3 id="lines-title">Itinerary</h3>
+            <p class="muted" id="people-note"></p>
+            <p class="hint">Click a line to change or remove it. Names go in "Who", comma separated;
+              blank means everyone on it. People, places, dates and costs come from the lines.</p>
+            <p class="muted hidden" id="lines-empty">No lines yet. Add them on the left.</p>
+            <ol class="itinerary edit-lines" id="items"></ol>
+          </div>
+        </div>
+
+        <div class="actions save-bar">
+          <button type="submit" class="btn" id="save">Save</button>
+          <button type="button" class="btn-secondary" id="cancel">Cancel</button>
+          <p class="error hidden" id="form-error" role="alert"></p>
+        </div>
+      </form>
+    </section>
+
+    <p class="status" id="health"></p>
+  </main>
+  <script src="occasions.js?v=2"></script>
+  <script src="app.js?v=23"></script>
+</body>
+</html>
