@@ -32,6 +32,7 @@ const show = (node, visible) => node.classList.toggle("hidden", !visible);
 
 let trips = [];          // upcoming + past, for finding a trip to edit
 let editingId = null;    // null = adding
+let editorStart = null;  // the activity as it was when the editor opened (JSON), to spot unsaved changes
 let aiEnabled = false;   // AI trip entry available (server has a key)
 let keptPlaces = [];     // an edited trip's places without dates: not shown, sent back unchanged
 
@@ -687,6 +688,27 @@ function openEditor(t = null) {
   document.querySelector("main").classList.add("wide-main");
   show($("editor"), true);
   tripField("title").focus();
+  editorStart = JSON.stringify(collect());
+}
+
+// Anything that leaving the editor now would lose: changed fields or lines, a line open for
+// editing, a half-typed new line, or text in the AI box.
+function editorChanged() {
+  return JSON.stringify(collect()) !== editorStart || openUid !== null || newLineTyped()
+    || $("ai-text").value.trim() !== "";
+}
+
+// Cancel and the title link: ask first if there are unsaved changes.
+function leaveEditor() {
+  if (editorChanged() && !confirm("Leave without saving? Your changes to this activity will be lost.")) return;
+  closeEditor();
+}
+
+function goHome(event) {
+  event.preventDefault();   // stay on the page; a full reload would also drop unsaved changes silently
+  if (!$("editor").classList.contains("hidden")) leaveEditor();
+  else showView("trips");
+  window.scrollTo(0, 0);
 }
 
 function closeEditor() {
@@ -926,7 +948,8 @@ async function showHealth() {
 
 async function start() {
   $("add-trip").addEventListener("click", () => openEditor());
-  $("cancel").addEventListener("click", closeEditor);
+  $("cancel").addEventListener("click", leaveEditor);
+  $("home").addEventListener("click", goHome);
   $("trip-form").addEventListener("submit", save);
   $("add-line").addEventListener("click", addNewLine);
   $("clear-line").addEventListener("click", () => resetNewLine());

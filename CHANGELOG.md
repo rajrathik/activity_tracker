@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-07
+- The "Activity tracker" title is a link back to the Activities list, from any tab or the editor.
+  Leaving the editor (title or Cancel) with unsaved changes asks first.
 - Fix: AI trip entry failed with the real API ("Schema is too complex", after about 3 minutes;
   tests use a fake AI so it didn't show). The answer shape sent to the API now has only required
   fields, with a blank value for "not given" (`WireTrip`); `from_wire()` turns blanks back into

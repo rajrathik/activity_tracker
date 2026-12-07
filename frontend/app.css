@@ -48,6 +48,8 @@ body {
 }
 
 .site-header h1 { margin: 0; font-size: 1.4rem; }
+.home-link { color: inherit; text-decoration: none; }
+.home-link:hover { text-decoration: underline; }
 .who { color: var(--text2); font-size: 0.9rem; }
 
 main { max-width: 900px; margin: 0 auto; padding: 1.5rem; }
